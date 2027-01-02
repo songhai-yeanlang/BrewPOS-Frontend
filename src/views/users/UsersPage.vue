@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/api'
 import { t } from '@/i18n'
@@ -93,6 +93,11 @@ const isSelf = (userId) => Number(userId) === Number(authStore.user?.id)
 const showUserModal = ref(false)
 const isSaving = ref(false)
 const editingUserId = ref(null)
+const editingOriginalRole = ref('STAFF')
+
+const isEditingOwner = computed(
+  () => Boolean(editingUserId.value) && editingOriginalRole.value === 'OWNER',
+)
 
 const form = reactive({
   name: '',
@@ -116,6 +121,7 @@ const clearErrors = () => {
 
 const openCreateUser = () => {
   editingUserId.value = null
+  editingOriginalRole.value = 'STAFF'
   form.name = ''
   form.email = ''
   form.password = ''
@@ -127,10 +133,12 @@ const openCreateUser = () => {
 
 const openEditUser = (u) => {
   editingUserId.value = u.id
+  const initialRole = u.role === 'OWNER' ? 'OWNER' : 'STAFF'
+  editingOriginalRole.value = initialRole
   form.name = u.name || ''
   form.email = u.email || ''
   form.password = ''
-  form.role = u.role || 'STAFF'
+  form.role = initialRole
   form.is_active = Boolean(u.is_active)
   clearErrors()
   showUserModal.value = true
@@ -185,11 +193,13 @@ const handleSaveUser = async () => {
 
   isSaving.value = true
   try {
+    const effectiveRole = isEditingOwner.value ? 'OWNER' : 'STAFF'
+    form.role = effectiveRole
     const payload = {
       name: form.name.trim(),
       email: form.email.trim().toLowerCase(),
-      role: form.role,
-      is_active: Boolean(form.is_active),
+      role: effectiveRole,
+      is_active: isEditingOwner.value ? true : Boolean(form.is_active),
     }
 
     if (form.password) {
@@ -263,6 +273,10 @@ const deleteModal = reactive({
 const confirmDeleteUser = (u) => {
   if (isSelf(u.id)) {
     toast.warning('You cannot delete your own account.')
+    return
+  }
+  if (u.role === 'OWNER') {
+    toast.warning(t('users.cannotDeleteOwner'))
     return
   }
   deleteModal.id = u.id
@@ -457,8 +471,14 @@ const handleConfirmDelete = async () => {
                   <button
                     type="button"
                     class="btn-action-icon is-danger"
-                    :disabled="isSelf(u.id)"
-                    :title="isSelf(u.id) ? 'Cannot delete your own account' : $t('common.delete')"
+                    :disabled="isSelf(u.id) || u.role === 'OWNER'"
+                    :title="
+                      isSelf(u.id)
+                        ? 'Cannot delete your own account'
+                        : u.role === 'OWNER'
+                          ? $t('users.cannotDeleteOwner')
+                          : $t('common.delete')
+                    "
                     @click="confirmDeleteUser(u)"
                   >
                     <i class="bi bi-trash3"></i>
@@ -567,8 +587,8 @@ const handleConfirmDelete = async () => {
                     type="button"
                     class="role-seg-btn"
                     :class="{ active: form.role === 'STAFF' }"
-                    :disabled="isSelf(editingUserId)"
-                    @click="form.role = 'STAFF'"
+                    :disabled="isSelf(editingUserId) || isEditingOwner"
+                    @click="!isEditingOwner && (form.role = 'STAFF')"
                   >
                     {{ $t('users.staffCashier') }}
                   </button>
@@ -576,18 +596,20 @@ const handleConfirmDelete = async () => {
                     type="button"
                     class="role-seg-btn"
                     :class="{ active: form.role === 'OWNER' }"
-                    :disabled="isSelf(editingUserId)"
-                    @click="form.role = 'OWNER'"
+                    :disabled="!isEditingOwner || isSelf(editingUserId)"
+                    :title="!isEditingOwner ? $t('users.singleOwnerHint') : undefined"
+                    @click="isEditingOwner && (form.role = 'OWNER')"
                   >
                     {{ $t('users.ownerAdmin') }}
                   </button>
                 </div>
+                <p class="role-lock-hint">{{ $t('users.singleOwnerHint') }}</p>
               </div>
 
               <label
                 for="userActive"
                 class="status-inline-row"
-                :class="{ 'is-disabled': isSelf(editingUserId) }"
+                :class="{ 'is-disabled': isSelf(editingUserId) || isEditingOwner }"
               >
                 <span class="status-inline-label">{{ $t('users.accountActiveTitle') }}</span>
                 <span class="switch-control">
@@ -596,7 +618,7 @@ const handleConfirmDelete = async () => {
                     v-model="form.is_active"
                     type="checkbox"
                     class="switch-control__input"
-                    :disabled="isSelf(editingUserId)"
+                    :disabled="isSelf(editingUserId) || isEditingOwner"
                   />
                   <span class="switch-control__track"></span>
                 </span>
@@ -935,6 +957,13 @@ const handleConfirmDelete = async () => {
 
 .self-password-hint {
   margin: -0.35rem 0 0;
+  font-size: 0.74rem;
+  color: var(--sage-muted);
+  line-height: 1.4;
+}
+
+.role-lock-hint {
+  margin: 0.35rem 0 0;
   font-size: 0.74rem;
   color: var(--sage-muted);
   line-height: 1.4;
