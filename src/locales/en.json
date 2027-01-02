@@ -734,6 +734,8 @@
     "staffRoleDesc": "POS sales, open/close shifts, and orders",
     "ownerAdmin": "Owner (Admin)",
     "ownerRoleDesc": "Full access to reports, stock, and accounts",
+    "singleOwnerHint": "Only one Owner account is allowed in the system.",
+    "cannotDeleteOwner": "The Owner account cannot be deleted.",
     "accountStatusLabel": "Account Status",
     "accountActiveCheck": "Account Active (allowed to sign in)",
     "accountActiveTitle": "Active Account",

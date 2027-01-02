@@ -734,6 +734,8 @@
     "staffRoleDesc": "ប្រើផ្ទាំងលក់ បើក/បិទវេន និងមើលការកម្មង់",
     "ownerAdmin": "ម្ចាស់ហាង (Admin)",
     "ownerRoleDesc": "គ្រប់គ្រងពេញលេញលើរបាយការណ៍ ស្តុក និងគណនី",
+    "singleOwnerHint": "ប្រព័ន្ធអនុញ្ញាតឱ្យមានគណនីម្ចាស់ហាង (Owner) តែមួយគត់។",
+    "cannotDeleteOwner": "មិនអាចលុបគណនីម្ចាស់ហាង (Owner) បានទេ។",
     "accountStatusLabel": "ស្ថានភាពគណនី",
     "accountActiveCheck": "បើកដំណើរការគណនី (អនុញ្ញាតឱ្យចូលប្រើ)",
     "accountActiveTitle": "បើកដំណើរការគណនី",
